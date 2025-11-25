@@ -13,7 +13,6 @@ from app.main import initialize_components
 from app.src.utils.logging_manager import LoggingManager
 logger = LoggingManager()
 
-# Global flag to track initialization status
 INITIALIZED = False
 INITIALIZATION_STARTED = False
 INITIALIZATION_PROGRESS = 0
@@ -23,7 +22,6 @@ INITIALIZATION_MESSAGE = "Starting up..."
 async def lifespan(app: FastAPI):
     global INITIALIZED, INITIALIZATION_STARTED, INITIALIZATION_PROGRESS, INITIALIZATION_MESSAGE
     
-    # Startup - start initialization in background thread
     INITIALIZATION_STARTED = True
     logger.log_info("Starting initialization in background thread...")
     
@@ -33,7 +31,6 @@ async def lifespan(app: FastAPI):
         try:
             INITIALIZATION_MESSAGE = "Loading configuration..."
             INITIALIZATION_PROGRESS = 10
-            time.sleep(0.5)  # Simulate some work
             
             INITIALIZATION_MESSAGE = "Initializing components..."
             INITIALIZATION_PROGRESS = 20
@@ -43,29 +40,27 @@ async def lifespan(app: FastAPI):
             INITIALIZATION_PROGRESS = 30
             _, vector_manager, chat = initialize_components(config)
             
-            # Store components in app state
             app.state.vector_manager = vector_manager
             app.state.chat = chat
             
             INITIALIZATION_MESSAGE = "Building search index..."
             INITIALIZATION_PROGRESS = 70
-            # Force index building by doing a simple search
             try:
                 vector_manager.search("test")
             except Exception as e:
-                logger.log_error(f"Index building test failed: {str(e)}")
+                logger.log_error(e)
+                INITIALIZATION_MESSAGE = "Index building test failed! Check log for more details."
             
             INITIALIZATION_MESSAGE = "Finalizing..."
             INITIALIZATION_PROGRESS = 90
-            time.sleep(0.5)  # Simulate finalization
             
             INITIALIZED = True
             INITIALIZATION_PROGRESS = 100
             logger.log_info("Background initialization completed successfully!")
             
         except Exception as e:
-            logger.log_error(f"Background initialization failed: {str(e)}")
-            INITIALIZATION_MESSAGE = f"Initialization failed: {str(e)}"
+            logger.log_error(e)
+            INITIALIZATION_MESSAGE = f"Initialization failed! Check log for more details."
     
     # Start initialization in a background thread
     init_thread = threading.Thread(target=initialize_in_background, daemon=True)
